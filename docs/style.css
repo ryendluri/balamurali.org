@@ -34,6 +34,7 @@ select,button{font:inherit;font-size:16px;min-height:44px;border-radius:10px}
 .portrait{width:min(220px,100%);height:auto;box-shadow:0 4px 14px #0004}
 .cbox{grid-column:1/-1;background:#fffffff2;border:1px solid #0003;border-radius:4px;padding:10px 14px}
 .cbox .ttitle{margin-bottom:10px}
+.visits{width:max-content;margin:12px auto 0;background:#fffffff2;border:1px solid #0003;border-radius:4px;padding:4px 12px;font:600 14px "Noto Sans",sans-serif;color:#1d1416}
 .contrib{list-style:none;margin:0 auto;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:300px}
 .contrib li{display:flex;flex-direction:column;align-items:center;gap:4px}
 .contrib img{width:100%;height:auto;aspect-ratio:1;object-fit:cover;background:#fff;border-radius:4px}
