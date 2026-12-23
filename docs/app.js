@@ -49,7 +49,7 @@ function langs(text) {
 const KNOWN = {
   // Given by rao, 23 Dec 2026
   c: {198: 'Telugu', 147: 'Sanskrit + Telugu', 6: 'Telugu', 150: 'Sanskrit', 179: 'Sanskrit', 268: 'Sanskrit', 84: 'Sanskrit',
-    // Inferred from the title and lyrics, not yet confirmed
+    // Inferred from the title and lyrics, confirmed by rao the same day
     50: 'Sanskrit', 155: 'Sanskrit', 11: 'Sanskrit', 149: 'Sanskrit', 2: 'Sanskrit', 24: 'Sanskrit',
     94: 'Telugu', 56: 'Telugu', 270: 'Telugu', 273: 'Telugu', 271: 'Telugu', 274: 'Telugu', 272: 'Telugu', 236: 'Kannada'},
   s: {900001: 'Telugu', 88: 'Telugu'} // given by rao
