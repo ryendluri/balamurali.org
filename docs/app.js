@@ -33,10 +33,25 @@ const fold = s => String(s || '').replace(/[ṛṝṚṜ]/g, 'ri').normalize('NF
   .replace(/w/g, 'v').replace(/(.)\1+/g, '$1').replace(/[^\p{L}\p{N}]+/gu, ' ');
 const strip = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
+// There is no language column in the database. Read it from the title ("... - Tamil", "(Kannada Translation)"),
+// else from "Language: Telugu" lines in the lyrics, else in the recording's own lyrics or notes.
+// "Sanskrit + Telugu" counts as both; "Sanskritized Telugu" and "Telugu (Sanskritized)" as Telugu.
+// To set a missing one, add a "Language: ..." line to the composition's lyrics on edit.html.
+const LANGS = 'Telugu|Sanskrit|Tamil|Kannada|Malayalam|Hindi', NOLANG = 'Not listed';
+const named = t => [...new Set((t.match(new RegExp(LANGS, 'gi')) || []).map(w => w[0].toUpperCase() + w.slice(1).toLowerCase()))];
+function langs(text) {
+  const lines = String(text || '').match(/^[^\p{L}\n]*l?anguage(?:[^\S\n]*[:;–-]|\t)[^\n]+/gimu) || [];
+  const main = l => l.replace(/\([^)]*\)?/g, '').replace(new RegExp(`Sanskrit(?:ized|-influenced)\\s+(?=${LANGS})`, 'gi'), '');
+  return [...new Set(lines.flatMap(l => named(main(l))))];
+}
+const titleLangs = t => named((String(t).match(/ - (\w+)\s*$|\((\w+) (?:translation|version)\)/i) || [''])[0]);
+const firstOf = (...fs) => { for (const f of fs) { const v = f(); if (v.length) return v; } return [NOLANG]; };
+
 const comps = new Map(D.compositions.map(c => [c.id, c]));
 const songs = D.songs;
 for (const s of songs) {
   s.comp = comps.get(s.c);
+  s.la = firstOf(() => titleLangs(s.t), () => langs(s.comp && s.comp.lyrics), () => langs(s.ly), () => langs(s.de));
   s.y = (s.d || '').slice(0, 4);
   s.accTxt = s.acc.map(([i, n]) => i + ': ' + n.join(', ')).join('; ');
   s.key = fold([s.t, s.comp && s.comp.title, s.r, s.tl, s.ty, s.a, s.cp, s.accTxt, s.y, s.m].join(' '));
@@ -44,18 +59,21 @@ for (const s of songs) {
 }
 for (const c of comps.values()) {
   c.recs = songs.filter(s => s.c === c.id);
+  const known = c.recs.find(s => s.la[0] !== NOLANG); // share a language noted on only one recording
+  if (known) for (const s of c.recs) if (s.la[0] === NOLANG) s.la = known.la;
   const r = c.recs[0] || {};
   c.r = r.r; c.tl = r.tl; c.cp = r.cp;
   c.key = fold([c.title, ...new Set(c.recs.map(s => s.t + ' ' + s.r + ' ' + s.tl + ' ' + s.cp + ' ' + s.a))].join(' '));
   c.deep = fold(c.lyrics);
 }
 
-const F = {fr: ['r', 'All ragas'], ft: ['tl', 'All talas'], fy: ['ty', 'All types'], fa: ['a', 'All artists'], fm: ['m', 'Audio and video']};
+const F = {fr: ['r', 'All ragas'], ft: ['tl', 'All talas'], fy: ['ty', 'All types'], fa: ['a', 'All artists'], fm: ['m', 'Audio and video'], fl: ['la', 'All languages']};
+const vals = (s, k) => [].concat(s[k] || []); // a recording can have more than one language
 for (const [id, [k, label]] of Object.entries(F)) {
   const n = {};
-  for (const s of songs) if (s[k]) n[s[k]] = (n[s[k]] || 0) + 1;
+  for (const s of songs) for (const v of vals(s, k)) n[v] = (n[v] || 0) + 1;
   $(id).innerHTML = `<option value="">${label}</option>` +
-    Object.keys(n).sort((a, b) => a.localeCompare(b)).map(v => `<option value="${esc(v)}">${esc(v)} (${n[v]})</option>`).join('');
+    Object.keys(n).sort((a, b) => (a === NOLANG) - (b === NOLANG) || a.localeCompare(b)).map(v => `<option value="${esc(v)}">${esc(v)} (${n[v]})</option>`).join('');
 }
 
 let view = 'rec', shown = 60, res = [];
@@ -82,10 +100,10 @@ function run(keep) {
   const deep = $('deep').checked;
   const sel = Object.entries(F).map(([id, [k]]) => [k, $(id).value, $(id)]);
   for (const [, v, el] of sel) el.classList.toggle('on', !!v);
-  const recs = songs.filter(s => sel.every(([k, v]) => !v || s[k] === v) && match(s, terms, deep));
+  const recs = songs.filter(s => sel.every(([k, v]) => !v || vals(s, k).includes(v)) && match(s, terms, deep));
   const ids = new Set(recs.map(s => s.c));
   const cs = [...comps.values()].filter(c => c.recs.length && (terms.length ? (ids.has(c.id) || match(c, terms, deep)) : ids.has(c.id)) &&
-    sel.every(([k, v]) => !v || c.recs.some(s => s[k] === v)));
+    sel.every(([k, v]) => !v || c.recs.some(s => vals(s, k).includes(v))));
   $('nrec').textContent = recs.length; $('ncomp').textContent = cs.length;
   res = view === 'rec' ? recs.sort(sorter($('sort').value)) : cs.sort(sorter('t'));
   if (!keep) shown = 60;
@@ -121,7 +139,7 @@ function showSong(id) {
   const s = songs.find(x => String(x.id) === id); if (!s) return false;
   const lyr = s.comp && s.comp.lyrics || s.ly;
   $('pbody').innerHTML = `<p class="by">${esc(s.ty)}${s.m ? ' · ' + esc(s.m) : ''}</p><h2 id="ptitle">${esc(s.t)}</h2>` +
-    facts([['Raga', esc(s.r)], ['Tala', esc(s.tl)], ['Composer', esc(s.cp)], ['Artist', esc(s.a)],
+    facts([['Raga', esc(s.r)], ['Tala', esc(s.tl)], ['Language', esc(s.la.filter(l => l !== NOLANG).join(', '))], ['Composer', esc(s.cp)], ['Artist', esc(s.a)],
       ['Accompanists', s.acc.map(([i, n]) => esc(i) + ': ' + esc(n.join(', '))).join('<br>')], ['Date', esc(s.d)],
       ['Composition', s.comp ? `<a href="#comp-${s.comp.id}">${esc(s.comp.title)}</a> (${s.comp.recs.length} recordings)` : '']]) +
     `<div class="play">${s.yt && EMBEDS ? `<button class="btn" id="embed" data-yt="${esc(s.yt)}">Play here</button>` : ''}${s.u ? `<a class="btn ${s.yt && EMBEDS ? 'alt' : ''}" href="${esc(s.u)}" target="_blank" rel="noopener">Open on YouTube</a>` : ''}</div><div id="player"></div>` +
@@ -134,7 +152,7 @@ function showComp(id) {
   const c = comps.get(+id); if (!c) return false;
   const rs = [...c.recs].sort(sorter('d'));
   $('pbody').innerHTML = `<p class="by">Composition</p><h2 id="ptitle">${esc(c.title)}</h2>` +
-    facts([['Raga', esc([...new Set(rs.map(s => s.r))].join(', '))], ['Tala', esc([...new Set(rs.map(s => s.tl))].join(', '))], ['Composer', esc(c.cp)]]) +
+    facts([['Raga', esc([...new Set(rs.map(s => s.r))].join(', '))], ['Tala', esc([...new Set(rs.map(s => s.tl))].join(', '))], ['Language', esc([...new Set(rs.flatMap(s => s.la))].filter(l => l !== NOLANG).join(', '))], ['Composer', esc(c.cp)]]) +
     `<h3>${rs.length} recording${rs.length > 1 ? 's' : ''}</h3><ul class="mini">` +
     rs.map(s => `<li><a href="#song-${s.id}">${esc(s.a)}<small>${esc([s.t, s.d, s.m].filter(Boolean).join(' · '))}</small></a></li>`).join('') + '</ul>' +
     (c.lyrics ? `<h3>Lyrics</h3><div class="lyr">${esc(c.lyrics)}</div>` : '');
