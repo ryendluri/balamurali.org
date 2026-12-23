@@ -44,6 +44,12 @@ lyrics or notes, else from the `KNOWN` list in `app.js`. Recordings with none of
 it on `edit.html` and add a line such as `Language: Sanskrit` to its composition
 lyrics; that covers every recording of the composition.
 
+## Tillanas only
+
+The database does not mark tillanas. `app.js` counts a recording as one when its title,
+its composition's title or the lyrics say "Tillana" in any spelling. To mark a missing
+one, add a line such as `Form: Tillana` to its composition lyrics on `edit.html`.
+
 ## Schema notes
 
 `tools/parse_dump.py` reads both pg_dump formats: `COPY ... FROM stdin` blocks
