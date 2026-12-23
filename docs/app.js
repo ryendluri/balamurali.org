@@ -44,6 +44,16 @@ function langs(text) {
   const main = l => l.replace(/\([^)]*\)?/g, '').replace(new RegExp(`Sanskrit(?:ized|-influenced)\\s+(?=${LANGS})`, 'gi'), '');
   return [...new Set(lines.flatMap(l => named(main(l))))];
 }
+// Languages for songs whose title, lyrics and notes don't say, by composition id (c) or, where a recording has no
+// composition, by recording id (s). A "Language: ..." line added later on edit.html wins over these.
+const KNOWN = {
+  // Given by rao, 23 Dec 2026
+  c: {198: 'Telugu', 147: 'Sanskrit + Telugu', 6: 'Telugu', 150: 'Sanskrit', 179: 'Sanskrit', 268: 'Sanskrit', 84: 'Sanskrit',
+    // Inferred from the title and lyrics, confirmed by rao the same day
+    50: 'Sanskrit', 155: 'Sanskrit', 11: 'Sanskrit', 149: 'Sanskrit', 2: 'Sanskrit', 24: 'Sanskrit',
+    94: 'Telugu', 56: 'Telugu', 270: 'Telugu', 273: 'Telugu', 271: 'Telugu', 274: 'Telugu', 272: 'Telugu', 236: 'Kannada'},
+  s: {900001: 'Telugu', 88: 'Telugu'} // given by rao
+};
 const titleLangs = t => named((String(t).match(/ - (\w+)\s*$|\((\w+) (?:translation|version)\)/i) || [''])[0]);
 const firstOf = (...fs) => { for (const f of fs) { const v = f(); if (v.length) return v; } return [NOLANG]; };
 
@@ -51,7 +61,8 @@ const comps = new Map(D.compositions.map(c => [c.id, c]));
 const songs = D.songs;
 for (const s of songs) {
   s.comp = comps.get(s.c);
-  s.la = firstOf(() => titleLangs(s.t), () => langs(s.comp && s.comp.lyrics), () => langs(s.ly), () => langs(s.de));
+  s.la = firstOf(() => titleLangs(s.t), () => langs(s.comp && s.comp.lyrics), () => langs(s.ly), () => langs(s.de),
+    () => named(KNOWN.c[s.c] || KNOWN.s[s.id] || ''));
   s.y = (s.d || '').slice(0, 4);
   s.accTxt = s.acc.map(([i, n]) => i + ': ' + n.join(', ')).join('; ');
   s.key = fold([s.t, s.comp && s.comp.title, s.r, s.tl, s.ty, s.a, s.cp, s.accTxt, s.y, s.m].join(' '));

@@ -40,7 +40,7 @@ the database, open the recording on `edit.html` and press "Undo my changes" (or
 
 The database has no language column. `app.js` works the language out when the page
 loads: from the title ("... - Tamil"), else from a `Language: Telugu` line in the
-lyrics or notes. Recordings with neither appear under "Not listed". To fix one, open
+lyrics or notes, else from the `KNOWN` list in `app.js`. Recordings with none of these appear under "Not listed". To fix one, open
 it on `edit.html` and add a line such as `Language: Sanskrit` to its composition
 lyrics; that covers every recording of the composition.
 
