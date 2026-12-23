@@ -36,6 +36,14 @@ the site in a few minutes. `app.js` applies `edits.js` on top of `data.js`:
 the database, open the recording on `edit.html` and press "Undo my changes" (or
 "Delete this recording" for one you added) so it is not doubled.
 
+## Language filter
+
+The database has no language column. `app.js` works the language out when the page
+loads: from the title ("... - Tamil"), else from a `Language: Telugu` line in the
+lyrics or notes. Recordings with neither appear under "Not listed". To fix one, open
+it on `edit.html` and add a line such as `Language: Sanskrit` to its composition
+lyrics; that covers every recording of the composition.
+
 ## Schema notes
 
 `tools/parse_dump.py` reads both pg_dump formats: `COPY ... FROM stdin` blocks
