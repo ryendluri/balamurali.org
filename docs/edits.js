@@ -145,6 +145,29 @@ window.MBK_EDITS={
     ]
    ],
    "c": null
+  },
+  "900006": {
+   "t": "Annavarapu Ramaswamy garu on the eve of A Musical Tribute to Dr. M. Balamuralikrishna",
+   "a": "Annavarapu Ramaswamy",
+   "cp": "Annavarapu Ramaswamy",
+   "r": "N/A",
+   "tl": "N/A",
+   "ty": "Tribute",
+   "d": "2026-09-08",
+   "u": "https://www.youtube.com/watch?v=sRP5LT99Y1g",
+   "m": "Video",
+   "ly": "N/A",
+   "de": "Annavarapu Ramaswamy garu on the eve of A Musical Tribute to Dr. M. Balamuralikrishna - for the Tribute Event held at VEDA temple in Milpitas California",
+   "yt": "sRP5LT99Y1g",
+   "acc": [
+    [
+     "Accompanist",
+     [
+      "N/A"
+     ]
+    ]
+   ],
+   "c": null
   }
  },
  "compositions": {},
