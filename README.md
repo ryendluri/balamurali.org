@@ -36,20 +36,22 @@ the site in a few minutes. `app.js` applies `edits.js` on top of `data.js`:
 the database, open the recording on `edit.html` and press "Undo my changes" (or
 "Delete this recording" for one you added) so it is not doubled.
 
-## Language filter
+## Language, Tillanas and Tributes filters
 
-The database has no language column. `app.js` works the language out when the page
-loads: from the title ("... - Tamil"), else from a `Language: Telugu` line in the
-lyrics or notes, else from the `KNOWN` list in `app.js`. Recordings with none of these appear under "Not listed",
-except tillanas, which have their own checkbox. To fix one, open
-it on `edit.html` and add a line such as `Language: Sanskrit` to its composition
-lyrics; that covers every recording of the composition.
+The database has no column for any of these. `classify.js` works them out when the
+page loads, for both the public site and `edit.html`:
 
-## Tillanas only
+- **Language:** from the title ("... - Tamil"), else from a `Language: Telugu` line
+  in the lyrics or notes, else from the `KNOWN` list in `classify.js`. Recordings with
+  none of these appear under "Not listed", except tillanas and tributes, which have
+  their own checkboxes.
+- **Tillana:** when the title, the composition's title or the lyrics say "Tillana" in any spelling.
+- **Tribute:** when the title or the composition's title says "Tribute".
 
-The database does not mark tillanas. `app.js` counts a recording as one when its title,
-its composition's title or the lyrics say "Tillana" in any spelling. To mark a missing
-one, add a line such as `Form: Tillana` to its composition lyrics on `edit.html`.
+To set one by hand, open the recording on `edit.html` and use the Language list or the
+Tillana and Tribute event checkboxes. A choice made there is stored in `edits.js`
+(`lg`, `til`, `tri`) only when it differs from what was found, and it wins. A language
+chosen on one recording also applies to recordings of the same composition that have none.
 
 ## Schema notes
 

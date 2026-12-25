@@ -33,6 +33,9 @@ button:disabled{opacity:.5;cursor:default}
 .tag{font-size:12px;padding:1px 8px;border-radius:99px;border:1px solid #c9a227;margin-left:6px}
 .fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
 .fields label{display:block;font-size:14px;color:var(--mute)}
+.fields .checks{display:flex;flex-wrap:wrap;gap:6px 20px;align-self:end}
+.fields .checks label{display:flex;gap:8px;align-items:center;min-height:42px;padding:0 8px;border-radius:8px;font-size:16px;color:var(--ink)}
+.checks input{width:18px;height:18px}
 .fields .full{grid-column:1/-1}
 @media(max-width:560px){.fields{grid-template-columns:1fr}}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}
@@ -79,6 +82,8 @@ button:disabled{opacity:.5;cursor:default}
           <div><label for="r">Raga</label><input id="r" list="l-r"></div>
           <div><label for="tl">Tala</label><input id="tl" list="l-tl"></div>
           <div><label for="ty">Type</label><input id="ty" list="l-ty"></div>
+          <div><label for="lg">Language</label><select id="lg"></select></div>
+          <div class="checks"><label><input id="til" type="checkbox"> Tillana</label><label><input id="tri" type="checkbox"> Tribute event</label></div>
           <div><label for="d">Recording date</label><input id="d" placeholder="YYYY-MM-DD"></div>
           <div class="full"><label for="u">YouTube or media link</label><input id="u" inputmode="url" autocomplete="off" placeholder="https://www.youtube.com/watch?v=…"></div>
           <div><label for="m">Media</label><select id="m"><option value="Video">Video</option><option value="Audio">Audio</option><option value="">(none)</option></select></div>
@@ -105,6 +110,7 @@ button:disabled{opacity:.5;cursor:default}
   <datalist id="l-a"></datalist><datalist id="l-cp"></datalist><datalist id="l-r"></datalist><datalist id="l-tl"></datalist><datalist id="l-ty"></datalist>
 </div>
 <script src="data.js"></script>
+<script src="classify.js"></script>
 <script src="edit.js"></script>
 </body>
 </html>
