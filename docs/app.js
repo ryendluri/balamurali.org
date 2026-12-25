@@ -85,6 +85,8 @@ for (const c of comps.values()) {
   c.key = fold([c.til && 'tillanas', c.title, ...new Set(c.recs.map(s => s.t + ' ' + s.r + ' ' + s.tl + ' ' + s.cp + ' ' + s.a))].join(' '));
   c.deep = fold(c.lyrics);
 }
+// Tillanas are mostly rhythmic syllables and have their own checkbox, so one without a language is not "Not listed".
+for (const s of songs) if (s.til && s.la[0] === NOLANG) s.la = [];
 
 const F = {fr: ['r', 'All ragas'], ft: ['tl', 'All talas'], fy: ['ty', 'All types'], fa: ['a', 'All artists'], fm: ['m', 'Audio and video'], fl: ['la', 'All languages']};
 const vals = (s, k) => [].concat(s[k] || []); // a recording can have more than one language
