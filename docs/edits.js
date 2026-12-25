@@ -122,6 +122,29 @@ window.MBK_EDITS={
    ],
    "tri": true,
    "c": null
+  },
+  "900005": {
+   "t": "Raghavan Manian Guruji Tribute Speech Aug 2026 - Tribute to Dr. M. Balamuralikrishna",
+   "a": "Raghavan Manian",
+   "cp": "Raghavan Manian",
+   "r": "N/A",
+   "tl": "N/A",
+   "ty": "Tribute",
+   "d": "2026-08-19",
+   "u": "https://www.youtube.com/watch?v=cKPn03UAiMc",
+   "m": "Video",
+   "ly": "N/A",
+   "de": "Raghavan Manian guruji tribute speech aug 2026 - Tribute to Dr. M. Balamuralikrishna\nfor the Tribute Event held at VEDA temple in Milpitas California",
+   "yt": "cKPn03UAiMc",
+   "acc": [
+    [
+     "Accompanist",
+     [
+      "N/A"
+     ]
+    ]
+   ],
+   "c": null
   }
  },
  "compositions": {},
