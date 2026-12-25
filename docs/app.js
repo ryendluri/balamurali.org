@@ -33,60 +33,34 @@ const fold = s => String(s || '').replace(/[ṛṝṚṜ]/g, 'ri').normalize('NF
   .replace(/w/g, 'v').replace(/(.)\1+/g, '$1').replace(/[^\p{L}\p{N}]+/gu, ' ');
 const strip = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
-// There is no language column in the database. Read it from the title ("... - Tamil", "(Kannada Translation)"),
-// else from "Language: Telugu" lines in the lyrics, else in the recording's own lyrics or notes.
-// "Sanskrit + Telugu" counts as both; "Sanskritized Telugu" and "Telugu (Sanskritized)" as Telugu.
-// To set a missing one, add a "Language: ..." line to the composition's lyrics on edit.html.
-const LANGS = 'Telugu|Sanskrit|Tamil|Kannada|Malayalam|Hindi', NOLANG = 'Not listed';
-const named = t => [...new Set((t.match(new RegExp(LANGS, 'gi')) || []).map(w => w[0].toUpperCase() + w.slice(1).toLowerCase()))];
-function langs(text) {
-  const lines = String(text || '').match(/^[^\p{L}\n]*l?anguage(?:[^\S\n]*[:;–-]|\t)[^\n]+/gimu) || [];
-  const main = l => l.replace(/\([^)]*\)?/g, '').replace(new RegExp(`Sanskrit(?:ized|-influenced)\\s+(?=${LANGS})`, 'gi'), '');
-  return [...new Set(lines.flatMap(l => named(main(l))))];
-}
-// Languages for songs whose title, lyrics and notes don't say, by composition id (c) or, where a recording has no
-// composition, by recording id (s). A "Language: ..." line added later on edit.html wins over these.
-const KNOWN = {
-  // Given by rao, 23 Dec 2026
-  c: {198: 'Telugu', 147: 'Sanskrit + Telugu', 6: 'Telugu', 150: 'Sanskrit', 179: 'Sanskrit', 268: 'Sanskrit', 84: 'Sanskrit',
-    // Inferred from the title and lyrics, confirmed by rao the same day
-    50: 'Sanskrit', 155: 'Sanskrit', 11: 'Sanskrit', 149: 'Sanskrit', 2: 'Sanskrit', 24: 'Sanskrit',
-    94: 'Telugu', 56: 'Telugu', 270: 'Telugu', 273: 'Telugu', 271: 'Telugu', 274: 'Telugu', 272: 'Telugu', 236: 'Kannada'},
-  s: {900001: 'Telugu', 88: 'Telugu'} // given by rao
-};
-const titleLangs = t => named((String(t).match(/ - (\w+)\s*$|\((\w+) (?:translation|version)\)/i) || [''])[0]);
-const firstOf = (...fs) => { for (const f of fs) { const v = f(); if (v.length) return v; } return [NOLANG]; };
-
-// Tillanas are not marked in the database either. A song counts as one when its title, its composition's title or the
-// composition's lyrics say so, in any spelling (Tillana, Thillana, Tillāna, "Tillans - 16 of them"). Recording notes
-// are not used: they often list a whole concert. To mark a missing one, add a "Form: Tillana" line to the
-// composition's lyrics on edit.html.
-const isTillana = (...texts) => texts.some(t => /\bth?ill?an(a|s\b)/i.test(strip(String(t || ''))));
+const {NOLANG, langsOf, isTillana, isTribute} = window.MBK_CLASSIFY; // classify.js, shared with edit.html
 
 const comps = new Map(D.compositions.map(c => [c.id, c]));
 const songs = D.songs;
 for (const s of songs) {
   s.comp = comps.get(s.c);
-  s.la = firstOf(() => titleLangs(s.t), () => langs(s.comp && s.comp.lyrics), () => langs(s.ly), () => langs(s.de),
-    () => named(KNOWN.c[s.c] || KNOWN.s[s.id] || ''));
   s.y = (s.d || '').slice(0, 4);
   s.accTxt = s.acc.map(([i, n]) => i + ': ' + n.join(', ')).join('; ');
-  s.til = isTillana(s.t, s.comp && s.comp.title, s.comp && s.comp.lyrics, s.ly);
-  s.key = fold([s.til && 'tillanas', s.t, s.comp && s.comp.title, s.r, s.tl, s.ty, s.a, s.cp, s.accTxt, s.y, s.m].join(' '));
+  s.til = isTillana(s, s.comp);
+  s.tri = isTribute(s, s.comp);
+  s.key = fold([s.til && 'tillanas', s.tri && 'tributes', s.t, s.comp && s.comp.title, s.r, s.tl, s.ty, s.a, s.cp, s.accTxt, s.y, s.m].join(' '));
   s.deep = fold([s.de, s.ly, s.comp && s.comp.lyrics].join(' '));
 }
 for (const c of comps.values()) {
   c.recs = songs.filter(s => s.c === c.id);
-  const known = c.recs.find(s => s.la[0] !== NOLANG); // share a language noted on only one recording
-  if (known) for (const s of c.recs) if (s.la[0] === NOLANG) s.la = known.la;
   const r = c.recs[0] || {};
   c.r = r.r; c.tl = r.tl; c.cp = r.cp;
   c.til = c.recs.some(s => s.til);
-  c.key = fold([c.til && 'tillanas', c.title, ...new Set(c.recs.map(s => s.t + ' ' + s.r + ' ' + s.tl + ' ' + s.cp + ' ' + s.a))].join(' '));
+  c.tri = c.recs.some(s => s.tri);
+  c.key = fold([c.til && 'tillanas', c.tri && 'tributes', c.title, ...new Set(c.recs.map(s => s.t + ' ' + s.r + ' ' + s.tl + ' ' + s.cp + ' ' + s.a))].join(' '));
   c.deep = fold(c.lyrics);
 }
-// Tillanas are mostly rhythmic syllables and have their own checkbox, so one without a language is not "Not listed".
-for (const s of songs) if (s.til && s.la[0] === NOLANG) s.la = [];
+// Tillanas (mostly rhythmic syllables) and tribute events (many songs) have their own checkboxes, so one without a
+// language is not "Not listed".
+for (const s of songs) {
+  s.la = langsOf(s, s.comp, s.comp ? s.comp.recs : []);
+  if (!s.la.length && !s.til && !s.tri) s.la = [NOLANG];
+}
 
 const F = {fr: ['r', 'All ragas'], ft: ['tl', 'All talas'], fy: ['ty', 'All types'], fa: ['a', 'All artists'], fm: ['m', 'Audio and video'], fl: ['la', 'All languages']};
 const vals = (s, k) => [].concat(s[k] || []); // a recording can have more than one language
@@ -98,6 +72,7 @@ for (const [id, [k, label]] of Object.entries(F)) {
 }
 
 $('ntil').textContent = songs.filter(s => s.til).length;
+$('ntri').textContent = songs.filter(s => s.tri).length;
 
 let view = 'rec', shown = 60, res = [];
 const store = (() => { try { return window.localStorage; } catch (e) { return null; } })();
@@ -120,19 +95,20 @@ function hl(text) {
 }
 function run(keep) {
   const terms = fold($('q').value).split(' ').filter(Boolean);
-  const deep = $('deep').checked, til = $('til').checked;
+  const deep = $('deep').checked, til = $('til').checked, tri = $('tri').checked;
   const sel = Object.entries(F).map(([id, [k]]) => [k, $(id).value, $(id)]);
   for (const [, v, el] of sel) el.classList.toggle('on', !!v);
   $('til').parentElement.classList.toggle('on', til);
-  const recs = songs.filter(s => (!til || s.til) && sel.every(([k, v]) => !v || vals(s, k).includes(v)) && match(s, terms, deep));
+  $('tri').parentElement.classList.toggle('on', tri);
+  const recs = songs.filter(s => (!til || s.til) && (!tri || s.tri) && sel.every(([k, v]) => !v || vals(s, k).includes(v)) && match(s, terms, deep));
   const ids = new Set(recs.map(s => s.c));
-  const cs = [...comps.values()].filter(c => c.recs.length && (!til || c.til) && (terms.length ? (ids.has(c.id) || match(c, terms, deep)) : ids.has(c.id)) &&
+  const cs = [...comps.values()].filter(c => c.recs.length && (!til || c.til) && (!tri || c.tri) && (terms.length ? (ids.has(c.id) || match(c, terms, deep)) : ids.has(c.id)) &&
     sel.every(([k, v]) => !v || c.recs.some(s => vals(s, k).includes(v))));
   $('nrec').textContent = recs.length; $('ncomp').textContent = cs.length;
   res = view === 'rec' ? recs.sort(sorter($('sort').value)) : cs.sort(sorter('t'));
   if (!keep) shown = 60;
   render(terms);
-  try { store && store.setItem('mbk-state', JSON.stringify({q: $('q').value, deep, til, sort: $('sort').value, view, f: sel.map(x => x[1])})); } catch (e) {}
+  try { store && store.setItem('mbk-state', JSON.stringify({q: $('q').value, deep, til, tri, sort: $('sort').value, view, f: sel.map(x => x[1])})); } catch (e) {}
 }
 
 function recRow(s) {
@@ -208,7 +184,7 @@ function setView(v) {
 try {
   const st = JSON.parse(store && store.getItem('mbk-state') || 'null');
   if (st) {
-    $('q').value = st.q || ''; $('deep').checked = !!st.deep; $('til').checked = !!st.til; $('sort').value = st.sort || 't';
+    $('q').value = st.q || ''; $('deep').checked = !!st.deep; $('til').checked = !!st.til; $('tri').checked = !!st.tri; $('sort').value = st.sort || 't';
     Object.keys(F).forEach((id, i) => { if (st.f && st.f[i] && [...$(id).options].some(o => o.value === st.f[i])) $(id).value = st.f[i]; });
     view = st.view === 'comp' ? 'comp' : 'rec';
   }
@@ -217,11 +193,11 @@ try {
 let timer;
 $('q').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => run(), 120); });
 $('f').addEventListener('submit', e => { e.preventDefault(); run(); });
-for (const id of [...Object.keys(F), 'til', 'deep', 'sort']) $(id).addEventListener('change', () => run());
+for (const id of [...Object.keys(F), 'til', 'tri', 'deep', 'sort']) $(id).addEventListener('change', () => run());
 $('tab-rec').addEventListener('click', () => setView('rec'));
 $('tab-comp').addEventListener('click', () => setView('comp'));
 $('more').addEventListener('click', () => { shown += 60; render(); });
-$('clear').addEventListener('click', () => { $('q').value = ''; $('deep').checked = $('til').checked = false; Object.keys(F).forEach(id => $(id).value = ''); run(); $('q').focus(); });
+$('clear').addEventListener('click', () => { $('q').value = ''; $('deep').checked = $('til').checked = $('tri').checked = false; Object.keys(F).forEach(id => $(id).value = ''); run(); $('q').focus(); });
 $('list').addEventListener('click', e => {
   if (e.target.closest('a')) return; // title opens details, YouTube link opens a new tab
   const t = e.target.closest('.tag');

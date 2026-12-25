@@ -14,7 +14,10 @@ const fold = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '
 const same = (x, y) => JSON.stringify(x ?? '') === JSON.stringify(y ?? '');
 const YT = /(?:v=|youtu\.be\/|\/embed\/|\/shorts\/|\/live\/)([\w-]{11})/;
 const BLANK = {t: '', c: null, r: '', tl: '', ty: '', a: '', cp: '', d: '', acc: [], m: 'Video', yt: '', u: '', de: '', ly: ''};
-const FIELDS = Object.keys(BLANK);
+// lg (language, like 'Telugu' or 'Sanskrit + Telugu'), til and tri (tillana, tribute: true or false) are stored only
+// when they differ from what classify.js finds in the titles and lyrics.
+const FIELDS = [...Object.keys(BLANK), 'lg', 'til', 'tri'];
+const {LANGS, langsOf, isTillana, isTribute} = window.MBK_CLASSIFY;
 document.querySelectorAll('.repo').forEach(e => e.textContent = OWNER + '/' + REPO);
 
 const D = window.MBK_DATA || {songs: [], compositions: []};
@@ -22,6 +25,7 @@ const baseSong = new Map(D.songs.map(s => [s.id, s]));
 const baseComp = new Map(D.compositions.map(c => [c.id, c]));
 let E = {songs: {}, compositions: {}, hidden: []};
 let token = null, cur = null; // cur: id being edited, or 'new'
+let ticked = {}; // til and tri as set by hand on the open form; the others follow the titles and lyrics
 
 // ---------- GitHub ----------
 const store = k => { try { return localStorage.getItem(k) || sessionStorage.getItem(k); } catch (e) { return null; } };
@@ -104,6 +108,9 @@ function openForm(id) {
   $('acc').value = (s.acc || []).map(([i, n]) => (i ? i + ': ' : '') + n.join(', ')).join('\n');
   $('c').value = s.c == null ? '' : String(s.c);
   if ($('c').value !== String(s.c ?? '')) $('c').value = '';
+  $('lg').innerHTML = '<option value=""></option>' + [...new Set([...LANGS, 'Sanskrit + Telugu', s.lg].filter(Boolean))].map(l => `<option>${esc(l)}</option>`).join('');
+  $('lg').value = s.lg || '';
+  ticked = {til: s.til, tri: s.tri};
   showComp();
   const base = baseSong.get(id);
   $('ftitle').textContent = id === 'new' ? 'Add a new recording' : 'Edit recording';
@@ -114,7 +121,7 @@ function openForm(id) {
   $('hide').textContent = E.hidden.includes(id) ? 'Show on site again' : 'Hide from site';
   $('view').hidden = id === 'new' || E.hidden.includes(id);
   $('view').href = `./#song-${id}`;
-  for (const k of FIELDS) { const el = $(k === 'acc' ? 'acc' : k); if (el) el.classList.toggle('changed', !!(base && E.songs[id] && k in E.songs[id])); }
+  for (const k of FIELDS) { const el = $(k === 'acc' ? 'acc' : k); if (el) (el.type === 'checkbox' ? el.parentElement : el).classList.toggle('changed', !!(base && E.songs[id] && k in E.songs[id])); }
   $('msg').textContent = ''; $('msg').className = 'msg';
   $('form').hidden = false; renderList(); $('t').focus();
 }
@@ -123,6 +130,20 @@ function showComp() {
   $('compbox').hidden = !v;
   const c = v && v !== 'new' ? comp(+v) : {title: v === 'new' ? $('t').value : '', lyrics: ''};
   $('ct').value = c.title; $('cl').value = c.lyrics;
+  showFound();
+}
+// What the site works out by itself from the form as it stands now.
+function found() {
+  const v = $('c').value, c = v && v !== 'new' ? +v : null;
+  const s = {id: cur, c, t: $('t').value, ly: $('ly').value, de: $('de').value};
+  const cp = v ? {title: $('ct').value, lyrics: $('cl').value} : undefined;
+  const others = c == null ? [] : allSongIds().filter(id => id !== cur && !E.hidden.includes(id)).map(id => Object.assign({id}, song(id))).filter(o => o.c === c);
+  return {lg: langsOf(s, cp, others).join(' + '), til: isTillana(s, cp), tri: isTribute(s, cp)};
+}
+function showFound() {
+  const f = found();
+  $('lg').options[0].textContent = f.lg ? `${f.lg} (found automatically)` : 'Not listed';
+  for (const k of ['til', 'tri']) $(k).checked = ticked[k] ?? f[k];
 }
 function readForm() {
   const s = {};
@@ -133,6 +154,9 @@ function readForm() {
     const m = l.match(/^([^:]+):(.*)$/), names = (m ? m[2] : l).split(',').map(n => n.trim()).filter(Boolean);
     return [m ? m[1].trim() : 'Accompanist', names];
   }).filter(a => a[1].length);
+  const f = found();
+  if ($('lg').value && $('lg').value !== f.lg) s.lg = $('lg').value;
+  for (const k of ['til', 'tri']) if ($(k).checked !== f[k]) s[k] = $(k).checked;
   return s;
 }
 function say(text, ok) { $('msg').textContent = text; $('msg').className = 'msg ' + (ok ? 'ok' : 'bad'); }
@@ -192,6 +216,8 @@ $('hide').addEventListener('click', async () => {
   busy(false);
 });
 $('c').addEventListener('change', showComp);
+for (const k of ['t', 'ly', 'de', 'ct', 'cl']) $(k).addEventListener('input', showFound);
+for (const k of ['til', 'tri']) $(k).addEventListener('change', () => { ticked[k] = $(k).checked; });
 $('cancel').addEventListener('click', () => { $('form').hidden = true; cur = null; renderList(); });
 $('new').addEventListener('click', () => openForm('new'));
 $('list').addEventListener('click', ev => { const li = ev.target.closest('li[data-id]'); if (li) openForm(+li.dataset.id); });

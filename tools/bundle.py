@@ -20,13 +20,14 @@ def main(src, out):
     html = html.replace('<link rel="stylesheet" href="style.css">', '<style>\n' + css + '</style>')
     html = html.replace('<script src="data.js"></script>', '<script>' + js('data.js') + '</script>')
     html = html.replace('<script src="edits.js"></script>', '<script>' + js('edits.js') + '</script>')
+    html = html.replace('<script src="classify.js"></script>', '<script>\n' + js('classify.js') + '</script>')
     html = html.replace('<script src="app.js"></script>', '<script>\n' + js('app.js') + '</script>')
     # The offline copy must not count visits or call out to the counter service.
     html = re.sub(r'<script src="counter.js"[^>]*></script>\n?', '', html)
     html = re.sub(r'src="(img/[^"]+)"', lambda m: f'src="{data_uri(os.path.join(src, m.group(1)))}"', html)
     # YouTube refuses to play embedded videos from a local file, so link out instead.
     html = html.replace('<html lang="en">', '<html lang="en" data-embeds="off">', 1)
-    assert 'counter.js' not in html and 'src="img/' not in html and 'href="style.css"' not in html
+    assert 'counter.js' not in html and 'src="classify.js"' not in html and 'src="img/' not in html and 'href="style.css"' not in html
     open(out, 'w', encoding='utf-8').write(html)
     print(f'{out}: {os.path.getsize(out) / 1e6:.1f} MB')
 
