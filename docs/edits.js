@@ -74,6 +74,30 @@ window.MBK_EDITS={
    ],
    "tri": true,
    "c": null
+  },
+  "900003": {
+   "t": "V Mohan Krishna - A Disciple - బాలమురళీకృష్ణ శిష్యుడి అనుభవాలు - 11AUG2026",
+   "a": "DV Mohan Krishna",
+   "cp": "DV Mohan Krishna",
+   "r": "N/A",
+   "tl": "N/A",
+   "ty": "Tribute",
+   "d": "2026-08-11",
+   "u": "https://www.youtube.com/watch?v=WKll_Nyub0Q",
+   "m": "Video",
+   "ly": "N/A",
+   "de": "Sep 21, 2026\nDV Mohan Krishna బాలమురళీకృష్ణ శిష్యుడి అనుభవాలు- 11AUG2026 created for Sept 13, 2026 Dr M Balamuralikrishna Tribute Event at VEDA, Milpitas, California",
+   "yt": "WKll_Nyub0Q",
+   "acc": [
+    [
+     "Accompanist",
+     [
+      "N/A"
+     ]
+    ]
+   ],
+   "tri": true,
+   "c": null
   }
  },
  "compositions": {},
