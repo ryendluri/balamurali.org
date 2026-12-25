@@ -50,6 +50,30 @@ window.MBK_EDITS={
     ]
    ],
    "c": null
+  },
+  "900002": {
+   "t": "Video Message of Greetings and Good Wishes: Sreenivasa Murthy, Bangalore",
+   "a": "Sreenivasa Murthy, Bangalore",
+   "cp": "NONE",
+   "r": "N/A",
+   "tl": "N/A",
+   "ty": "Tribute",
+   "d": "2026-09-24",
+   "u": "https://www.youtube.com/watch?v=l2H4sbp1C1s",
+   "m": "Video",
+   "ly": "NONE",
+   "de": "Video Message of Greetings and Good Wishes: Sreenivasa Murthy, Bangalore\nMusic for Posterity : Sreenivasa MurthyA Musical Tribute to Dr. M. Balamuralikrishna",
+   "yt": "l2H4sbp1C1s",
+   "acc": [
+    [
+     "Accompanist",
+     [
+      "NONE"
+     ]
+    ]
+   ],
+   "tri": true,
+   "c": null
   }
  },
  "compositions": {},
