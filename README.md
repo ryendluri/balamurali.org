@@ -1,6 +1,6 @@
 # Dr. M. Balamuralikrishna: static searchable archive
 
-Live site: https://ryendluri.github.io/balamurali.org/
+Live site: https://balamurali.org/
 
 A self-contained static site (plain HTML, CSS and JavaScript, no server, no database,
 no build tools) for searching recordings and compositions of Dr. M. Balamuralikrishna.
@@ -18,7 +18,7 @@ favourites and other private tables in the dump are ignored and never published.
 
 ## Editing songs on the site (owner only)
 
-Open `edit.html` on the site (https://ryendluri.github.io/balamurali.org/edit.html).
+Open `edit.html` on the site (https://balamurali.org/edit.html).
 It is not linked from the public pages and asks search engines not to index it.
 Sign in with a GitHub fine-grained personal access token that has
 **Contents: Read and write** on this repository only. The token stays in your browser.
